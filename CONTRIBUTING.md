@@ -1,58 +1,51 @@
 # Contributing & Engineering Guidelines
 
-These guidelines define our team's branching, commit, testing, and documentation standards for **MoE Examination Registration and Results Portal**.
+These guidelines define our team's branching, commit, PR, testing, and documentation standards for **MoE Examination Registration and Results Portal**.
 
 ---
 
-## 1. Branching Strategy
+## 1. Branching Strategy (Trunk-Based)
 
-- **`main`**: Protected, production-ready branch. **No direct commits**—only updated via reviewed Pull Requests from `develop`.
-- **`develop`**: Integration branch. All feature and fix branches are created from `develop` and merged back into `develop` via Pull Request.
-- **Feature / fix branches**:
-  - Format: `<ISSUE-KEY>-<short-kebab-name>` (e.g., `MOE-12-registration-idempotency`) or `<type>/<short-kebab-name>` (e.g., `docs/architecture-diagrams`).
+- **`main`**: Protected, production-ready branch. **No direct commits**—all changes land via Pull Request.
+- **Short-lived feature branches**: Branch from `main` using the format:
+  - `feature/<member>-<task-id>` (e.g., `feature/yonas-Y-3`, `feature/asfaw-A-1`)
+  - Keep branches short-lived and focused on a single task.
 
 ---
 
 ## 2. Commit & Pull Request Conventions
 
 ### Commit Messages
-Use a consistent prefix with an optional issue key:
+Follow the `<service>: <imperative summary>` format:
 
 ```text
-<ISSUE-KEY> <type>: <short description>
+<scope-or-service>: <imperative summary>
 ```
 
-Or without an issue key:
-
-```text
-<type>: <short description>
-```
-
-Allowed types:
-- `feat`: New feature
-- `fix`: Bug fix
-- `refactor`: Code improvement without changing behavior
-- `docs`: Documentation updates
-- `test`: Adding or updating tests
-- `chore`: Build, CI, or tooling maintenance
+Examples:
+- `payments: add idempotency key check on POST /fees/payments`
+- `registration: enforce single active registration per student`
+- `gateway: configure rate limiter rules RL-1 to RL-3`
+- `docs: add architecture C4 diagrams and ADRs`
 
 ### Pull Requests
-- Include the issue key (if applicable) and a concise summary in the PR title.
-- Target `develop` (except release PRs from `develop` to `main`).
-- Every PR must pass CI checks and receive at least one approved review before merging.
+- **Target `main`**.
+- Keep PRs small and reviewable (aim for **under 400 changed lines**).
+- State the **task ID** and **requirement(s) covered** (e.g., `Y-3`, `FR-02` to `FR-05`) in the PR description.
+- Every PR requires **at least one approved review** from a teammate who is not the author. Changes to shared contracts (`docs/openapi/`, `docs/events/`) require approval from both affected service owners.
 
 ---
 
 ## 3. Testing, Linting & CI Gates
 
 - **Pre-commit**: Run lint and formatting checks locally before committing.
-- **Unit tests**: Mandatory for all new business logic; maintain high test coverage (target `>= 80%` on core service logic).
+- **Unit tests**: Mandatory for all new business logic (maintain high unit coverage; minimum `60%` on owned service code, targeting `>= 80%`).
 - **CI checks** on every push and PR:
-  - Dependency vulnerability scan (fail on high/critical advisories).
-  - Lint, static typecheck / compile, and unit tests with coverage.
-  - Service and frontend build verification.
+  - Build and unit tests per service and web app.
+  - OpenAPI / event schema lint (`0` errors).
+  - Secret scan (never commit `.env`, credentials, or private keys; use `.env.example`).
   - Integration tests against real backing services (PostgreSQL, RabbitMQ, Redis).
-- **Secrets**: Never commit `.env` files, credentials, or private keys. Use `.env.example` for templates.
+- **Definition of Done**: Merged via PR with at least one review, all tests and CI checks passing, documentation updated, and required evidence saved.
 
 ---
 
@@ -60,4 +53,4 @@ Allowed types:
 
 - **Folders & config/doc files**: `kebab-case` (e.g., `registration-service`, `design-goals.md`).
 - **Source files & identifiers**: Follow language-idiomatic conventions (e.g., `PascalCase` for Java classes and React components, `camelCase` for methods/functions, `kebab-case` for TypeScript/CSS utilities).
-- **Documentation**: Keep `docs/architecture/`, `docs/adr/`, `docs/openapi/`, `docs/events/`, and runbooks up to date alongside code changes.
+- **Documentation**: Keep `docs/architecture/`, `docs/adr/`, `docs/openapi/`, `docs/events/`, and runbooks updated alongside code changes.
