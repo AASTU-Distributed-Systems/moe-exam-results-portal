@@ -14,3 +14,4 @@ A distributed microservice portal for national examination registration, fee pay
 | [Design Goals Mapping](docs/design-goals.md) | Distributed systems design goals mapped to architecture decisions and planned evidence (`F-07`). |
 | [Architecture Decision Records](docs/adr/) | Individual ADRs (`ADR-001` through `ADR-012`, `F-05`). |
 | [C4 & Runtime Diagrams](docs/c4/) | Editable Mermaid sources (`.mmd`) and exported PNGs (`.png`). |
+| [Contributing Guidelines](CONTRIBUTING.md) | Branching, commit, PR, testing, and CI standards. |
