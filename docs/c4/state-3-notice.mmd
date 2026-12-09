@@ -1,0 +1,9 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px"}}}%%
+stateDiagram-v2
+  direction LR
+  [*] --> PENDING: notice created
+  PENDING --> SENT: SMS accepted, address purged
+  PENDING --> PENDING: attempt 1 or 2 failed, retry in 10 s or 60 s
+  PENDING --> FAILED: attempt 3 failed (300 s), failed list
+  FAILED --> PENDING: administrator replays
+  SENT --> [*]

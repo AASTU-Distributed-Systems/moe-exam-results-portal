@@ -1,0 +1,30 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px","actorBkg":"#d9e2f3","actorBorder":"#2f5496","noteBkgColor":"#fff2cc","noteBorderColor":"#bf9000"},"sequence":{"mirrorActors":false,"messageMargin":28,"actorMargin":40,"width":150,"wrap":true}}}%%
+sequenceDiagram
+  autonumber
+  actor S as Student
+  participant GW as Gateway
+  participant REG as Registration
+  participant FEE as Fees-and-Notification
+  participant MQ as RabbitMQ
+  participant W as Wallet simulator
+  S->>GW: POST /registrations (JWT, Idempotency-Key)
+  GW->>REG: validate JWT, rate limit RL-1, add X-Correlation-Id, route
+  REG->>FEE: GET fee quote (service token, 500 ms timeout)
+  FEE-->>REG: 200 amountETB
+  Note over REG: One local transaction: registration PENDING_PAYMENT + outbox + audit
+  REG-->>S: 201 registration reference, fee due
+  REG-)MQ: registration.created
+  MQ-)FEE: registration.created
+  Note over FEE: Inbox check, then one transaction: invoice UNPAID + outbox + audit
+  FEE-)MQ: invoice.issued
+  MQ-)REG: invoice.issued (REG stores invoice number)
+  S->>GW: POST /fees/payments (Idempotency-Key)
+  GW->>FEE: route
+  Note over FEE: tx1: payment INITIATED + idempotency record
+  FEE->>W: POST /debits (reference = paymentId, 900 ms)
+  W-->>FEE: 200 debit applied
+  Note over FEE: tx2: payment COMPLETED, invoice PAID, receipt, outbox
+  FEE-->>S: 200 COMPLETED, receipt number
+  FEE-)MQ: payment.completed
+  MQ-)REG: payment.completed
+  Note over REG: Inbox check, registration CONFIRMED

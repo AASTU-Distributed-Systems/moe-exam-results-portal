@@ -1,0 +1,14 @@
+# Design goals mapping (F-07)
+
+Plan as of 3 December 2026. The verdict is filled at the end of the project.
+
+| Goal | Design decision | Implementation evidence (planned path) | Test evidence | Verdict |
+|---|---|---|---|---|
+| Resource sharing | One RabbitMQ shared by all three services. One Redis shared by the gateway (rl:) and the services (res:, reg:), with an application-enforced key budget per namespace and noeviction, so one namespace cannot evict another. Per-user rate limits RL-1 to RL-3 at the gateway. | infra/rabbitmq/definitions.json, infra/gateway/src/main/resources/application.yml, services/results-service/.../cache/NamespaceBudget.java | NFR-24 (S6), NFR-29, NFR-30, E1, E3 | Planned |
+| Distribution transparency | One public URL for web, API and login. Eureka lookup, so callers never use addresses. Three Results replicas behind the gateway. Scripted demonstration of access, location, replication and failure transparency; relocation and migration are stated as not provided. | docker-compose.yml, infra/gateway/src/main/resources/application.yml, scripts/transparency-demo.sh | NFR-31, E5 | Planned |
+| Openness | OpenAPI 3 per service and JSON Schema per event under /api/v1, with one error format. REST and JSON only. | docs/openapi/*.yaml, docs/events/*.schema.json | NFR-32 (lint, generated client in CI) | Planned |
+| Dependability | Replicas, health and readiness, timeouts of 1,000 ms or less, bounded retries, circuit breakers, outbox and inbox, dead-letter queues, fail-closed rules (sections 9.1 and 11). | services/*/src/main/resources/application.yml, docker-compose.yml, infra/rabbitmq/definitions.json | NFR-09 to NFR-14, E4, E5 | Planned |
+| Security | TLS at the gateway, 15-minute signed tokens validated twice, four roles, ownership checks, service tokens, no host ports for domain services, audit log, secrets outside git. | infra/keycloak/realm-export.json, services/*/.../security/SecurityConfig.java, scripts/scan-secrets.sh | NFR-21 to NFR-26 (S1 to S8), E7 | Planned |
+| Scalability | Stateless services, cache-aside reads, connection pools of 20, Results scaled to 3 replicas, notice dispatch with 32 concurrent consumers. | docker-compose.yml, services/results-service/.../cache/ResultCache.java | NFR-01 to NFR-08, E1, E2 | Planned |
+| Consistency of effects | Idempotency-Key table, outbox and inbox, choreographed saga with void and expire as compensation, payment state machine with reconciliation. | services/*/src/main/resources/db/migration/, services/fees-notification-service/.../payment/ | NFR-15 to NFR-19, E6 | Planned |
+| Observability and maintainability | Micrometer metrics to Prometheus, Grafana dashboards, alert rules, JSON logs with correlation ID, one-command start, CI per service. | infra/monitoring/, .github/workflows/ci.yml, docs/runbook.md | NFR-33 to NFR-36 | Planned |

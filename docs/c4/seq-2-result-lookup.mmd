@@ -1,0 +1,33 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px","actorBkg":"#d9e2f3","actorBorder":"#2f5496","noteBkgColor":"#fff2cc","noteBorderColor":"#bf9000"},"sequence":{"mirrorActors":false,"messageMargin":28,"actorMargin":40,"width":150,"wrap":true}}}%%
+sequenceDiagram
+  autonumber
+  actor S as Student
+  participant GW as Gateway
+  participant RES as Results (1 of 3)
+  participant C as Redis
+  participant REG as Registration
+  participant DB as res_db
+  S->>GW: GET /results/me?examId (JWT)
+  GW->>GW: validate JWT, rate limit RL-2 (10 per 10 s), route to a replica
+  GW->>RES: request with studentRef claim
+  RES->>C: GET entitlement snapshot (res:ent)
+  alt snapshot present (valid 5 min)
+    C-->>RES: confirmed
+  else snapshot missing
+    RES->>REG: GET entitlement (500 ms, breaker)
+    alt Registration reachable
+      REG-->>RES: confirmed or not registered
+      RES->>C: SET snapshot (only if confirmed)
+    else unreachable or breaker open
+      RES-->>S: 503 with retry hint, no marks (fail closed)
+    end
+  end
+  RES->>C: GET result (res:r)
+  alt cache hit
+    C-->>RES: result JSON
+  else cache miss (single-flight per key)
+    RES->>DB: SELECT published result
+    DB-->>RES: rows
+    RES->>C: SET result (TTL 60 s with jitter)
+  end
+  RES-->>S: 200 subjects, marks, publication version
