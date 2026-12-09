@@ -1,0 +1,32 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px","actorBkg":"#d9e2f3","actorBorder":"#2f5496","noteBkgColor":"#fff2cc","noteBorderColor":"#bf9000"},"sequence":{"mirrorActors":false,"messageMargin":28,"actorMargin":40,"width":150,"wrap":true}}}%%
+sequenceDiagram
+  autonumber
+  actor O as Exam officer
+  participant GW as Gateway
+  participant RES as Results
+  participant MQ as RabbitMQ
+  participant FEE as Fees-and-Notification
+  participant REG as Registration
+  participant SMS as SMS simulator
+  O->>GW: POST /results/publish (Idempotency-Key)
+  GW->>RES: route
+  Note over RES: One transaction: batch DRAFT to PUBLISHED, version n, outbox, audit
+  RES-->>O: 202 Accepted, status link
+  RES-)MQ: results.published
+  MQ-)FEE: results.published
+  Note over FEE: Create fan-out job (unique per session and version)
+  loop pages of 500 confirmed registrations
+    FEE->>REG: GET confirmed contacts (cursor, service token)
+    REG-->>FEE: studentRef, language, phone
+    Note over FEE: Insert notices (unique per type, student, session, version)
+  end
+  FEE-)MQ: notice work items (fee.notice.dispatch)
+  MQ-)FEE: dispatch worker (32 concurrent)
+  FEE->>SMS: send message (link only, no marks)
+  alt delivered
+    SMS-->>FEE: 200
+    Note over FEE: notice SENT, phone purged
+  else failed
+    FEE-)MQ: retry queue 10 s, then 60 s, then 300 s
+    MQ-)FEE: after 3 attempts: notice FAILED (failed list)
+  end

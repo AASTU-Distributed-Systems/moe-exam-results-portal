@@ -1,0 +1,45 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"17px","lineColor":"#44546a","clusterBkg":"#f7f9fc","clusterBorder":"#8aa0c8"},"flowchart":{"htmlLabels":true,"curve":"basis","nodeSpacing":30,"rankSpacing":55,"padding":10}}}%%
+flowchart LR
+  classDef svc fill:#2f5496,stroke:#14264a,color:#ffffff,stroke-width:2px
+  classDef ex fill:#fce4d6,stroke:#c55a11,color:#3b3b3b
+  classDef q fill:#d9e2f3,stroke:#2f5496,color:#1f3864
+  classDef dlq fill:#f8cbad,stroke:#c00000,color:#3b3b3b
+
+  reg["<b>Registration</b>"]:::svc
+  res["<b>Results</b>"]:::svc
+  fee["<b>Fees-and-Notification</b>"]:::svc
+
+  ex{{"<b>portal.events</b><br/>topic exchange"}}:::ex
+
+  qreg["reg.events.billing<br/>invoice.issued<br/>payment.completed<br/>payment.failed<br/>payment.verification-started"]:::q
+  qfeereg["fee.events.registration<br/>exam-session.defined<br/>registration.created"]:::q
+  qfeeres["fee.events.results<br/>results.published<br/>result.corrected"]:::q
+  qfeeaud["fee.events.audit<br/>audit.recorded"]:::q
+  dlx{{"<b>portal.dlx</b><br/>after 3 delivery attempts"}}:::dlq
+  dl["*.dlq queues<br/>(alert when depth above 0)"]:::dlq
+
+  reg -->|"publish"| ex
+  res -->|"publish"| ex
+  fee -->|"publish"| ex
+  ex --> qreg --> reg
+  ex --> qfeereg --> fee
+  ex --> qfeeres --> fee
+  ex --> qfeeaud --> fee
+  qreg -.-> dlx
+  qfeereg -.-> dlx
+  qfeeres -.-> dlx
+  qfeeaud -.-> dlx
+  dlx --> dl
+
+  subgraph notice["Notice delivery inside Fees-and-Notification"]
+    direction LR
+    nd["fee.notice.dispatch"]:::q
+    r1["retry 10 s"]:::q
+    r2["retry 60 s"]:::q
+    r3["retry 300 s"]:::q
+    nf["fee.notice.failed<br/>(failed list)"]:::dlq
+    nd -->|"attempt 1 fails"| r1 -->|"TTL, back to dispatch"| nd
+    nd -->|"attempt 2 fails"| r2 -->|"TTL"| nd
+    nd -->|"attempt 3 fails"| r3 -->|"TTL"| nd
+    r3 -->|"still failing"| nf
+  end

@@ -1,0 +1,10 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px"}}}%%
+stateDiagram-v2
+  direction LR
+  [*] --> PENDING_PAYMENT: registration created (FR-03)
+  PENDING_PAYMENT --> CONFIRMED: payment.completed (FR-10)
+  PENDING_PAYMENT --> CANCELLED: owner cancels, invoice voided (FR-09)
+  PENDING_PAYMENT --> EXPIRED: window closed, invoice voided (FR-12)
+  CONFIRMED --> [*]
+  CANCELLED --> [*]
+  EXPIRED --> [*]
