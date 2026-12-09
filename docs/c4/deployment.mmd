@@ -1,0 +1,23 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"17px","lineColor":"#44546a","clusterBkg":"#f7f9fc","clusterBorder":"#8aa0c8"},"flowchart":{"htmlLabels":true,"curve":"basis","nodeSpacing":40,"rankSpacing":55,"padding":12}}}%%
+flowchart TB
+  classDef pub fill:#fce4d6,stroke:#c55a11,color:#3b3b3b,stroke-width:2px
+  classDef app fill:#2f5496,stroke:#14264a,color:#ffffff
+  classDef infra fill:#d9e2f3,stroke:#2f5496,color:#1f3864
+  classDef db fill:#fff2cc,stroke:#bf9000,color:#3b3b3b
+  classDef ext fill:#7f7f7f,stroke:#595959,color:#ffffff
+
+  browser(["Browser<br/>team machine or lab client"]):::ext
+  k6(["k6 load generator<br/>separate machine"]):::ext
+
+  subgraph host["Lab host: Docker Compose, project 'portal'"]
+    gw["<b>Network edge (published to the host)</b><br/>gateway :443 HTTPS<br/>routes / (web), /api (services), /auth (Keycloak)"]:::pub
+    app["<b>Network internal: application containers</b><br/>web (nginx) · reg-svc x1 · res-svc x3 · fee-svc x1<br/>wallet-sim · sms-sim<br/><i>no host ports, JWT required on every call</i>"]:::app
+    data["<b>Network internal: data and messaging</b><br/>reg-db · res-db · fee-db · kc-db (PostgreSQL)<br/>rabbitmq · redis"]:::db
+    plat["<b>Network internal: platform containers</b><br/>keycloak · config-server · eureka<br/>prometheus · grafana · toxiproxy (chaos profile)"]:::infra
+  end
+
+  browser -->|"HTTPS :443 (one public URL)"| gw
+  k6 -->|"HTTPS :443"| gw
+  gw -->|"HTTP"| app
+  app -->|"JDBC, AMQP, RESP"| data
+  app -.->|"register, config, metrics, login"| plat

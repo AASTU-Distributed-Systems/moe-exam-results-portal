@@ -1,0 +1,60 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"17px","lineColor":"#44546a","clusterBkg":"#f7f9fc","clusterBorder":"#8aa0c8"},"flowchart":{"htmlLabels":true,"curve":"basis","nodeSpacing":28,"rankSpacing":45,"padding":8}}}%%
+flowchart TB
+  classDef comp fill:#d9e2f3,stroke:#2f5496,color:#1f3864
+  classDef xcut fill:#e2efda,stroke:#548235,color:#1f3864
+  classDef store fill:#fff2cc,stroke:#bf9000,color:#3b3b3b
+  classDef ext fill:#7f7f7f,stroke:#595959,color:#ffffff
+  gw["API gateway"]:::ext
+  reg["Registration Service"]:::ext
+  wallet["Wallet simulator"]:::ext
+  sms["SMS simulator"]:::ext
+  mq{{"RabbitMQ"}}:::ext
+
+  subgraph fee["Fees-and-Notification Service [Spring Boot]"]
+    flt["<b>Filters</b><br/>JWT resource server · RBAC · ownership<br/>Idempotency-Key · correlation ID · audit"]:::xcut
+    ic["InvoiceController<br/>ReceiptController"]:::comp
+    pc["PaymentController"]:::comp
+    ac["Admin controllers<br/>report, failed notices, audit"]:::comp
+    nc["InternalController<br/>quote, void"]:::comp
+    fs["FeeScheduleService<br/>InvoiceService"]:::comp
+    ps["PaymentService<br/>idempotency, tx1 / wallet / tx2"]:::comp
+    rj["ReconciliationJob"]:::comp
+    wc["WalletClient<br/>Resilience4j"]:::comp
+    nf["NoticeFanoutService<br/>resumable cursor"]:::comp
+    cc["ContactClient<br/>batch, Resilience4j"]:::comp
+    nd["NoticeDispatcher<br/>32 concurrent"]:::comp
+    sc["SmsClient<br/>Resilience4j"]:::comp
+    av["AuditViewService"]:::comp
+    ev["Event listeners with inbox<br/>OutboxRelay with publisher confirms"]:::comp
+    db[("fee_db<br/>fee_schedules, invoices, payments, notices, fanout_jobs,<br/>audit_view, idempotency_keys, outbox, inbox, audit_records")]:::store
+  end
+
+  gw --> flt
+  flt --> ic
+  flt --> pc
+  flt --> ac
+  reg --> nc
+  ic --> fs
+  nc --> fs
+  pc --> ps
+  ps --> wc
+  rj --> wc
+  wc --> wallet
+  ac --> av
+  mq --> ev
+  ev --> mq
+  ev --> fs
+  ev --> nf
+  ev --> av
+  nf --> cc
+  cc --> reg
+  nf --> nd
+  nd --> sc
+  sc --> sms
+  fs --> db
+  ps --> db
+  rj --> db
+  nf --> db
+  nd --> db
+  av --> db
+  ev --> db

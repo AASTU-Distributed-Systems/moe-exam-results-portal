@@ -1,0 +1,23 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"17px","lineColor":"#44546a"},"flowchart":{"htmlLabels":true,"curve":"basis","nodeSpacing":30,"rankSpacing":55,"padding":10}}}%%
+flowchart TB
+  classDef person fill:#1f3864,stroke:#14264a,color:#ffffff
+  classDef system fill:#2f5496,stroke:#14264a,color:#ffffff,stroke-width:2px
+  classDef ext fill:#7f7f7f,stroke:#595959,color:#ffffff
+
+  student(["<b>Student</b><br/>Registers, pays the fee,<br/>reads own result"]):::person
+  registrar(["<b>School registrar</b><br/>Registers and lists<br/>own school's students"]):::person
+  officer(["<b>Exam officer</b><br/>Defines sessions, loads,<br/>publishes, corrects results"]):::person
+  admin(["<b>Administrator</b><br/>Watches payments, failed<br/>notices, audit trail"]):::person
+
+  portal["<b>MoE Examination Registration<br/>and Results Portal</b><br/>[Software system]<br/>Exam registration, fee payment,<br/>result publication, notices"]:::system
+
+  wallet["<b>Mobile wallet</b><br/>[External system, simulated]<br/>Debits a synthetic wallet"]:::ext
+  sms["<b>SMS gateway</b><br/>[External system, simulated]<br/>Delivers text notices"]:::ext
+
+  student -->|"HTTPS"| portal
+  registrar -->|"HTTPS"| portal
+  officer -->|"HTTPS"| portal
+  admin -->|"HTTPS"| portal
+  portal -->|"HTTPS / JSON<br/>debit, status query"| wallet
+  portal -->|"HTTPS / JSON<br/>send message"| sms
+  sms -.->|"SMS notice"| student

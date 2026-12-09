@@ -1,0 +1,43 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"17px","lineColor":"#44546a","clusterBkg":"#f7f9fc","clusterBorder":"#8aa0c8"},"flowchart":{"htmlLabels":true,"curve":"basis","nodeSpacing":28,"rankSpacing":45,"padding":8}}}%%
+flowchart TB
+  classDef comp fill:#d9e2f3,stroke:#2f5496,color:#1f3864
+  classDef xcut fill:#e2efda,stroke:#548235,color:#1f3864
+  classDef store fill:#fff2cc,stroke:#bf9000,color:#3b3b3b
+  classDef ext fill:#7f7f7f,stroke:#595959,color:#ffffff
+  gw["API gateway"]:::ext
+  res["Results Service"]:::ext
+  fee["Fees-and-Notification<br/>Service"]:::ext
+  mq{{"RabbitMQ"}}:::ext
+
+  subgraph reg["Registration Service [Spring Boot]"]
+    flt["<b>Filters</b><br/>JWT resource server · RBAC · ownership<br/>Idempotency-Key · correlation ID · audit"]:::xcut
+    sc["SessionController"]:::comp
+    rc["RegistrationController"]:::comp
+    ic["InternalController<br/>entitlement, contacts"]:::comp
+    ss["SessionService"]:::comp
+    rs["RegistrationService<br/>state machine, duplicate rule"]:::comp
+    ex["ExpiryJob<br/>scheduler"]:::comp
+    fc["FeeClient<br/>quote, void (Resilience4j)"]:::comp
+    bl["BillingEventListener<br/>inbox, idempotent"]:::comp
+    orl["OutboxRelay<br/>publisher confirms"]:::comp
+    db[("reg_db<br/>students, exam_sessions, registrations,<br/>idempotency_keys, outbox, inbox, audit_records")]:::store
+  end
+
+  gw --> flt
+  flt --> sc
+  flt --> rc
+  res --> ic
+  fee --> ic
+  sc --> ss
+  rc --> rs
+  ic --> rs
+  ex --> rs
+  rs --> fc
+  fc --> fee
+  mq --> bl
+  bl --> rs
+  rs --> orl
+  orl --> mq
+  ss --> db
+  rs --> db
+  orl --> db

@@ -1,0 +1,11 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px"}}}%%
+stateDiagram-v2
+  direction LR
+  [*] --> INITIATED: tx1 before the wallet call
+  INITIATED --> COMPLETED: wallet applied the debit
+  INITIATED --> FAILED: refused, e.g. INSUFFICIENT_FUNDS
+  INITIATED --> PENDING_VERIFICATION: no reply in 900 ms, or crash
+  PENDING_VERIFICATION --> COMPLETED: reconciliation finds APPLIED
+  PENDING_VERIFICATION --> FAILED: not found after 60 s, then void
+  COMPLETED --> [*]
+  FAILED --> [*]

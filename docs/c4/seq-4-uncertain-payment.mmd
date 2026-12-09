@@ -1,0 +1,31 @@
+%%{init: {"theme":"default","themeVariables":{"fontFamily":"Carlito, Calibri, sans-serif","fontSize":"16px","actorBkg":"#d9e2f3","actorBorder":"#2f5496","noteBkgColor":"#fff2cc","noteBorderColor":"#bf9000"},"sequence":{"mirrorActors":false,"messageMargin":28,"actorMargin":40,"width":150,"wrap":true}}}%%
+sequenceDiagram
+  autonumber
+  actor S as Student
+  participant FEE as Fees-and-Notification
+  participant W as Wallet simulator
+  participant MQ as RabbitMQ
+  participant REG as Registration
+  S->>FEE: POST /fees/payments (key K)
+  Note over FEE: tx1: payment INITIATED (reference = paymentId)
+  FEE->>W: POST /debits (reference)
+  W--xFEE: debit applied, reply lost (no answer in 900 ms)
+  Note over FEE: tx2: payment PENDING_VERIFICATION + outbox
+  FEE-->>S: 202 being verified (paymentId)
+  FEE-)MQ: payment.verification-started
+  MQ-)REG: registration shows "payment being verified", not expired
+  S->>FEE: POST /fees/payments (same key K)
+  FEE-->>S: 202 same paymentId, no second debit
+  loop reconciliation every 15 s for payments older than 10 s
+    FEE->>W: GET /debits/reference
+    alt wallet says APPLIED
+      W-->>FEE: APPLIED
+      Note over FEE: payment COMPLETED, invoice PAID, receipt, outbox
+      FEE-)MQ: payment.completed
+      MQ-)REG: registration CONFIRMED
+    else wallet says NOT FOUND after 60 s
+      FEE->>W: POST /debits/reference/void
+      Note over FEE: payment FAILED (WALLET_NO_DEBIT), outbox
+      FEE-)MQ: payment.failed
+    end
+  end
